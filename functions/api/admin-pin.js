@@ -7,7 +7,7 @@ async function sign(value, secret) {
 export async function onRequestPost({ request, env }) {
   try {
     const { pin } = await request.json();
-    const expected = env.ADMIN_PASSWORD;
+    const expected = String(env.ADMIN_PASSWORD || '').trim();
     if (!expected || !/^\d{8}$/.test(expected)) {
       return Response.json({ valid: false, error: "Admin PIN is not configured." }, { status: 503 });
     }
