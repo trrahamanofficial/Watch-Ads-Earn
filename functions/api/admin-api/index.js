@@ -36,7 +36,7 @@ async function dashboardData(env) {
     sb(env, "referrals?select=id,referrer_id,referred_id,status,created_at&order=created_at.desc&limit=50"),
     sb(env, "reward_catalog?select=id,title,points_cost,reward_type,active,created_at&order=created_at.asc&limit=50"),
     rpc(env, "admin_reward_stock_summary", {}),
-    sb(env, "profiles?select=id,display_name,role,created_at,referral_code&limit=100").then(profiles => (profiles||[]).map(p => ({user_id:p.id,display_name:p.display_name,role:p.role,joined_at:p.created_at,referral_code:p.referral_code,balance:(wallets||[]).find(w=>w.user_id===p.id)?.balance||0,email:""})))
+    rpc(env, "admin_list_users", {p_limit:100})
   ]);
   return { wallets, withdrawals, redemptions, referrals, rewards, stock, users };
 }
