@@ -15,7 +15,7 @@ async function authorized(request, env) {
   return sig === await signature(expires, secret);
 }
 async function sb(env, path, options = {}) {
-  const url = env.SUPABASE_URL;
+  const url = env.SUPABASE_URL || env.VITE_SUPABASE_URL;
   const key = env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) throw new Error("Supabase URL / service role key missing in Cloudflare secrets.");
   const response = await fetch(url.replace(/\/$/, "") + "/rest/v1/" + path, {
