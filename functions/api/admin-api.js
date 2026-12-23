@@ -36,7 +36,7 @@ async function dashboardData(env) {
     sb(env, "referrals?select=id,referrer_id,referred_id,status,created_at&order=created_at.desc&limit=50"),
     sb(env, "reward_catalog?select=id,title,points_cost,reward_type,active,created_at&order=created_at.asc&limit=50"),
     rpc(env, "admin_reward_stock_summary", {}),
-    (async()=>{const key=env.SUPABASE_SERVICE_ROLE_KEY;const r=await fetch((env.SUPABASE_URL || env.VITE_SUPABASE_URL).replace(/\/$/,"")+"/auth/v1/admin/users?page=1&per_page=100",{headers:{apikey:key,Authorization:"Bearer "+key}});const d=await r.json();if(!r.ok)throw new Error(d.message||"Could not load users");return d.users||d;})()
+    sb(env, "profiles?select=id,display_name,role,created_at,referral_code&limit=100").then(profiles => (profiles||[]).map(p => ({user_id:p.id,display_name:p.display_name,role:p.role,joined_at:p.created_at,referral_code:p.referral_code,balance:(wallets||[]).find(w=>w.user_id===p.id)?.balance||0,email:""})))
   ]);
   return { wallets, withdrawals, redemptions, referrals, rewards, stock, users };
 }
