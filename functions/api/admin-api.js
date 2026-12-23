@@ -1,4 +1,4 @@
-const enc = new TextEncoder();
+// Cloudflare Pages project has global_fetch_strictly_public enabled to avoid Supabase O2O DNS 1016.\nconst enc = new TextEncoder();
 async function signature(value, secret) {
   const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
   const bytes = await crypto.subtle.sign("HMAC", key, enc.encode(value));
