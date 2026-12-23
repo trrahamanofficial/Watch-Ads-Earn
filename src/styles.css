@@ -180,3 +180,10 @@
  .app-shell .admin-panel .data-list,.app-shell .admin-panel .reward-builder{width:100%;max-width:100%}
  .app-shell .admin-panel .data-row{align-items:flex-start;flex-wrap:wrap}
 }
+
+
+/* Prevent Android Chrome's blue tap-highlight overlay on interactive cards */
+html,body,button,a,[role="button"]{-webkit-tap-highlight-color:transparent;tap-highlight-color:transparent}
+button,a,[role="button"]{-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+button:focus:not(:focus-visible),a:focus:not(:focus-visible),[role="button"]:focus:not(:focus-visible){outline:none}
+button:focus-visible,a:focus-visible,[role="button"]:focus-visible{outline:2px solid #d99a3d;outline-offset:3px}
