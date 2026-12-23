@@ -335,3 +335,46 @@ end;
 $$;
 revoke all on function public.admin_list_users(integer) from public,anon;
 grant execute on function public.admin_list_users(integer) to authenticated;
+
+
+-- Admin role helper used by all admin-only RPCs and read policies.
+create or replace function public.is_current_user_admin()
+returns boolean
+language sql
+stable
+security definer
+set search_path=''
+as $$
+  select coalesce((select p.role='admin' from public.profiles p where p.id=auth.uid()),false)
+      or coalesce(auth.role()='service_role',false);
+$$;
+revoke all on function public.is_current_user_admin() from public, anon;
+grant execute on function public.is_current_user_admin() to authenticated, service_role;
+
+-- Admin withdrawal status transitions. Rejecting refunds points exactly once.
+create or replace function public.admin_review_withdrawal(p_request_id uuid,p_action text)
+returns void
+language plpgsql
+security definer
+set search_path=''
+as $$
+declare v_req public.withdrawal_requests%rowtype;
+begin
+  if not public.is_current_user_admin() then raise exception 'Admin access required'; end if;
+  if p_action not in ('approved','rejected','paid') then raise exception 'Invalid withdrawal action'; end if;
+  select * into v_req from public.withdrawal_requests where id=p_request_id for update;
+  if not found then raise exception 'Withdrawal request not found'; end if;
+  if p_action='approved' and v_req.status<>'pending' then raise exception 'Only pending requests can be approved'; end if;
+  if p_action='rejected' and v_req.status not in ('pending','approved') then raise exception 'Request cannot be rejected in its current status'; end if;
+  if p_action='paid' and v_req.status<>'approved' then raise exception 'Only approved requests can be marked paid'; end if;
+  if p_action='rejected' then
+    update public.wallets set balance=balance+v_req.points,updated_at=now() where user_id=v_req.user_id;
+    insert into public.reward_ledger(user_id,event_type,points,reference,description)
+    values(v_req.user_id,'reversal',v_req.points,'withdrawal-refund:'||v_req.id::text,'Withdrawal rejected and points refunded')
+    on conflict(reference) do nothing;
+  end if;
+  update public.withdrawal_requests set status=p_action,reviewed_at=now() where id=p_request_id;
+end;
+$$;
+revoke all on function public.admin_review_withdrawal(uuid,text) from public,anon,authenticated;
+grant execute on function public.admin_review_withdrawal(uuid,text) to service_role;
